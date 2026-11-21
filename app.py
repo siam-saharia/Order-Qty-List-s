@@ -12,7 +12,7 @@ from openpyxl.utils import get_column_letter
 
 st.set_page_config(page_title="Packing List to Order QTY list", layout="wide")
 st.title("📦 Glass Packing List ➔ Order QTY list")
-st.caption(f"App version: v3 (xlsx download fix) | Streamlit {st.__version__}")
+st.caption(f"App version: v4 (reads KK Glass packing lists) | Streamlit {st.__version__}")
 st.write(
     "Upload factory **Packing List PDFs** to get a consolidated Order QTY list "
     "plus a **per-order summary with Color and Quantity**. "
@@ -56,9 +56,17 @@ def detect_color(ref, color_keywords):
 
 @st.cache_data(show_spinner="Reading PDFs...")
 def parse_packing_pdfs(file_blobs, weight_factor, color_keywords):
-    ITEM_RE = re.compile(r"^(\d{8})\s+(\d+)\s+([\d.]+)\s+([\d.]+)\s+DGU\s+(.*)$")
-    LABEL_RE = re.compile(r"^(029\d+)\b")
-    RACK_RE = re.compile(r"Packaging\s+(\d+)\s+packed")
+    # Item line:  12045039 5 1180.00 2778.00 DGU CT-02-D3-F-GL1 (GL-01B)
+    #             12048865 2 1136.90 3067.00 Custom Lami (2 Glasses) E1-G02 (CURVED)
+    ITEM_RE = re.compile(r"^(\d{8})\s+(\d+)\s+([\d.]+)\s+([\d.]+)\s+(.+)$")
+    # Split "description reference" -> reference starts with a token that has a digit or hyphen
+    DESC_REF_RE = re.compile(r"^(.*?)\s+(\S*[-\d]\S*(?:\s*\(.*\))?)$")
+    # Label line (text order depends on the PDF reader):
+    #   028780601 Packaging 40 packed 163.90 3.28        <- rack right after "Packaging"
+    #   028780601 Packaging 3.28 43 163.90 packed        <- SQM, rack, weight
+    LABEL_RE = re.compile(r"^(\d{9})\s+Packaging\b(.*)$", re.I)
+    RACK_A = re.compile(r"^\s+(\d+)\s+packed\b", re.I)
+    RACK_B = re.compile(r"^\s+[\d.,]+\s+(\d+)\s+[\d.,]+\s+packed\b", re.I)
     rows = []
     for blob in file_blobs:
         reader = pypdf.PdfReader(io.BytesIO(blob))
@@ -74,19 +82,24 @@ def parse_packing_pdfs(file_blobs, weight_factor, color_keywords):
 
         cur = None
         for line, date in stream:
+            lm = LABEL_RE.match(line)
+            if lm and cur is not None:
+                tail = lm.group(2)
+                rk = RACK_A.match(tail) or RACK_B.match(tail)
+                if rk:  # only count lines that are really "packed"
+                    cur["packed"].append((lm.group(1), rk.group(1), date))
+                continue
             m = ITEM_RE.match(line)
             if m:
+                rest = m.group(5).strip()
+                dm2 = DESC_REF_RE.match(rest)
+                desc, ref = (dm2.group(1).strip(), dm2.group(2).strip()) if dm2 else ("", rest)
                 cur = dict(
                     order_no=int(m.group(1)), item_no=int(m.group(2)),
                     width=float(m.group(3)), height=float(m.group(4)),
-                    ref=m.group(5).strip(), desc="", packed=[],
+                    ref=ref, desc=desc, packed=[],
                 )
                 rows.append(cur)
-                continue
-            lm = LABEL_RE.match(line)
-            if lm and cur is not None:
-                rm = RACK_RE.search(line)
-                cur["packed"].append((lm.group(1), rm.group(1) if rm else "Unknown", date))
 
     if not rows:
         return pd.DataFrame(), pd.DataFrame()
