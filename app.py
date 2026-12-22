@@ -7,7 +7,6 @@ import openpyxl
 import pandas as pd
 import pypdf
 import streamlit as st
-sjhdmd
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
@@ -17,8 +16,6 @@ col_icon.image("tallovex_icon.png", width=64)
 col_title.title("Glass Packing List ➔ Order QTY list")
 st.caption(f"App version: v5 (reads KK Glass packing lists: packed or delivered) | Streamlit {st.__version__}")
 st.write(
-sigkd
-
     "Upload factory **Packing List PDFs** to get a consolidated Order QTY list "
     "plus a **per-order summary with Color and Quantity**. "
     "Works whether the label status says **packed** or **delivered**. "
