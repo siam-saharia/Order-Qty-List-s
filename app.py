@@ -11,6 +11,35 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
 st.set_page_config(page_title="Tallovex", page_icon="tallovex_icon.png", layout="wide")
+
+# ---------------- Hidden lock: looks like a Python error until the code is typed ----------------
+try:
+    APP_PASSWORD = str(st.secrets["APP_PASSWORD"])
+except Exception:
+    APP_PASSWORD = "01715"  # change this, or set APP_PASSWORD in Streamlit Cloud > Settings > Secrets
+
+
+def _check_password():
+    if st.session_state.get("_pw", "") == APP_PASSWORD:
+        st.session_state["unlocked"] = True
+    st.session_state["_pw"] = ""  # always clear the box
+
+
+if not st.session_state.get("unlocked", False):
+    st.error("Script execution error")
+    st.code(
+        'File "/mount/src/delivery-advice-app/app.py", line 22\n'
+        '    "Upload factory **Packing List PDFs** to get a consolidated Order QTY list "\n'
+        '    ^\n'
+        'SyntaxError: invalid syntax',
+        language=None,
+    )
+    st.text_input(
+        "code", type="password", key="_pw", on_change=_check_password,
+        label_visibility="collapsed",
+    )
+    st.stop()
+
 col_icon, col_title = st.columns([1, 12])
 col_icon.image("tallovex_icon.png", width=64)
 col_title.title("Glass Packing List ➔ Order QTY list")
@@ -26,7 +55,6 @@ st.write(
 st.sidebar.header("Settings")
 weight_factor = st.sidebar.number_input("Weight (kg per m²)", value=45.0, step=0.5)
 color_text = st.sidebar.text_area(
-skjs
     "Color keywords (one per line)",
     "Clear\nGrey\nGray\nBronze\nBlue\nGreen\nEuro Grey\nReflective\nLow-E\nTinted\nBlack\nWhite\nGold\nSilver",
     height=200,
@@ -39,7 +67,7 @@ orders_text = st.text_area(
     height=150,
 )
 wanted_orders = sorted({int(x) for x in re.findall(r"\d{8}", orders_text)})
-shjs
+
 uploaded_files = st.file_uploader(
     "Upload Packing List PDFs", type=["pdf"], accept_multiple_files=True
 )
@@ -47,9 +75,10 @@ uploaded_files = st.file_uploader(
 YELLOW = "FFFF00"
 XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
+
 def fmt_date(s):
     return s if s else "Unknown"
-sheg
+
 
 def detect_color(ref, color_keywords):
     found = [k for k in color_keywords if re.search(re.escape(k), ref, re.I)]
