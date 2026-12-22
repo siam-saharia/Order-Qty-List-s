@@ -29,6 +29,7 @@ sigkd
 st.sidebar.header("Settings")
 weight_factor = st.sidebar.number_input("Weight (kg per m²)", value=45.0, step=0.5)
 color_text = st.sidebar.text_area(
+skjs
     "Color keywords (one per line)",
     "Clear\nGrey\nGray\nBronze\nBlue\nGreen\nEuro Grey\nReflective\nLow-E\nTinted\nBlack\nWhite\nGold\nSilver",
     height=200,
@@ -41,7 +42,7 @@ orders_text = st.text_area(
     height=150,
 )
 wanted_orders = sorted({int(x) for x in re.findall(r"\d{8}", orders_text)})
-
+shjs
 uploaded_files = st.file_uploader(
     "Upload Packing List PDFs", type=["pdf"], accept_multiple_files=True
 )
@@ -49,10 +50,9 @@ uploaded_files = st.file_uploader(
 YELLOW = "FFFF00"
 XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
-
 def fmt_date(s):
     return s if s else "Unknown"
-
+sheg
 
 def detect_color(ref, color_keywords):
     found = [k for k in color_keywords if re.search(re.escape(k), ref, re.I)]
