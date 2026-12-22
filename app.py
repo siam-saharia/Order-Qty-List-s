@@ -10,8 +10,10 @@ import streamlit as st
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
-st.set_page_config(page_title="Packing List to Order QTY list", layout="wide")
-st.title("📦 Glass Packing List ➔ Order QTY list")
+st.set_page_config(page_title="Tallovex", page_icon="tallovex_icon.png", layout="wide")
+col_icon, col_title = st.columns([1, 12])
+col_icon.image("tallovex_icon.png", width=64)
+col_title.title("Glass Packing List ➔ Order QTY list")
 st.caption(f"App version: v5 (reads KK Glass packing lists: packed or delivered) | Streamlit {st.__version__}")
 st.write(
     "Upload factory **Packing List PDFs** to get a consolidated Order QTY list "
